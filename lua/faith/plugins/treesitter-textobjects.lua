@@ -2,17 +2,27 @@ return {
   "nvim-treesitter/nvim-treesitter-textobjects",
   dependencies = { "nvim-treesitter/nvim-treesitter" },
   config = function()
-    local ts_repeat = require("nvim-treesitter.textobjects.repeatable_move")
+    local ts_repeat = require("nvim-treesitter-textobjects.repeatable_move")
 
-    -- Activate textobjects (no keymaps here on purpose)
-    require("nvim-treesitter.configs").setup({
-      textobjects = {
-        move = {
-          enable = true,
-          set_jumps = true,
-        },
+    require("nvim-treesitter-textobjects").setup({
+      select = {
+        lookahead = true,
+      },
+      move = {
+        set_jumps = true,
       },
     })
+
+    local function select_textobject(query)
+      return function()
+        require("nvim-treesitter-textobjects.select").select_textobject(query, "textobjects")
+      end
+    end
+
+    vim.keymap.set({ "x", "o" }, "af", select_textobject("@statement.outer"))
+    vim.keymap.set({ "x", "o" }, "if", select_textobject("@function.inner"))
+    vim.keymap.set({ "x", "o" }, "ac", select_textobject("@class.outer"))
+    vim.keymap.set({ "x", "o" }, "ic", select_textobject("@class.inner"))
 
 ----------------------------------------------------------------------
 -- 1. ; and , become the global repeat system
@@ -41,25 +51,21 @@ local function prev_same_indent()
   vim.fn.search("^\\s\\{" .. indent .. "\\}\\S", "bW")
 end
 
-vim.keymap.set(
-  "n",
-  "]i",
-  ts_repeat.make_repeatable_move_pair(
-    next_same_indent,
-    prev_same_indent
-  ),
-  { silent = true, desc = "Next line with same indent" }
-)
+local same_indent_move = ts_repeat.make_repeatable_move(function(opts)
+  if opts.forward then
+    next_same_indent()
+  else
+    prev_same_indent()
+  end
+end)
 
-vim.keymap.set(
-  "n",
-  "[i",
-  ts_repeat.make_repeatable_move_pair(
-    prev_same_indent,
-    next_same_indent
-  ),
-  { silent = true, desc = "Previous line with same indent" }
-)
+vim.keymap.set("n", "]i", function()
+  same_indent_move({ forward = true })
+end, { silent = true, desc = "Next line with same indent" })
+
+vim.keymap.set("n", "[i", function()
+  same_indent_move({ forward = false })
+end, { silent = true, desc = "Previous line with same indent" })
   end,
 }
 

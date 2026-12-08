@@ -26,11 +26,15 @@ pacman -Syu
 pacman -S --needed mingw-w64-ucrt-x86_64-gcc make
 ```
 
-Ajoute ensuite ce dossier au `PATH` Windows :
+Ajoute ensuite ces dossiers au `PATH` Windows :
 
 ```text
 C:\msys64\ucrt64\bin
+C:\msys64\usr\bin
 ```
+
+Le premier rend notamment `gcc` accessible, et le second rend `make`
+accessible depuis PowerShell et Neovim.
 
 Redemarre encore PowerShell.
 
